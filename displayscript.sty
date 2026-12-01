@@ -28,6 +28,10 @@
 \tl_new:N \l_displayscript_color_background_tl
 \dim_new:N \l_displayscript_linewidth_dim
 \fp_new:N \l_displayscript_scale_fp
+\int_new:N \l_displayscript_length_int
+
+\int_new:N \l__displayscript_length_int
+\str_new:N \l__displayscript_codepoints_str
 
 \cs_generate_variant:Nn \clist_map_inline:nn { e }
 \cs_generate_variant:Nn \draw_set_linewidth:n { V }
@@ -252,6 +256,21 @@
     }
 }
 
+\cs_new_protected:Npn \displayscript_get_length:NN #1#2 {
+    \int_set:Nn #1 {
+        0
+        \displayscript_codepoints_map_function:NN
+            #2 \__displayscript_get_length:n
+    }
+}
+\cs_new:Npn \__displayscript_get_length:n #1 {
+    +
+    \clist_count:e {
+        \prop_item:Nn \c__displayscript_letters_prop {#1}
+    }
+    + 1
+}
+
 \keys_define:nn { displayscript } {
     background         .bool_set:N = \l_displayscript_background_bool ,
     background         .default:n  = { true } ,
@@ -268,13 +287,15 @@
     line ~ width       .dim_set:N  = \l_displayscript_linewidth_dim ,
     line ~ width       .initial:n  = { 0.1pt } ,
     scale              .fp_set:N   = \l_displayscript_scale_fp ,
-    scale              .initial:n  = { 1.0 }
+    scale              .initial:n  = { 1.0 } ,
+    length             .int_set:N  = \l_displayscript_length_int ,
 }
 
-\str_new:N \l__displayscript_codepoints_str
 \NewDocumentCommand { \displayscript } { O { } m } {
     \str_set_convert:Nnnn \l__displayscript_codepoints_str
         {#2} { utf8 } { utf16be/hex }
+    \displayscript_get_length:NN \l__displayscript_length_int
+        \l__displayscript_codepoints_str
     \draw_begin:
         \keys_set:nn { displayscript } {#1}
         \draw_set_baseline:n { 0pt }
@@ -287,9 +308,42 @@
         \color_stroke:V \l_displayscript_color_stroke_tl
         \bool_if:NT \l_displayscript_background_bool {
             \displayscript_segment_background:
+            \int_compare:nNnT {
+                \l_displayscript_length_int
+            } > {
+                \l__displayscript_length_int
+            } {
+                \int_step_inline:nn {
+                    \int_div_truncate:nn {
+                        \l_displayscript_length_int -
+                        \l__displayscript_length_int - 1
+                    } { 2 }
+                } {
+                    \draw_transform_xshift:n { 35pt }
+                    \displayscript_segment_background:
+                }
+            }
         }
         \displayscript_codepoints_map_function:NN
-            \l__displayscript_codepoints_str \displayscript_segment_letter:n
+            \l__displayscript_codepoints_str
+            \displayscript_segment_letter:n
+        \bool_if:NT \l_displayscript_background_bool {
+            \int_compare:nNnT {
+                \l_displayscript_length_int
+            } > {
+                \l__displayscript_length_int
+            } {
+                \int_step_inline:nn {
+                    \int_div_truncate:nn {
+                        \l_displayscript_length_int -
+                        \l__displayscript_length_int - 2
+                    } { 2 }
+                } {
+                    \draw_transform_xshift:n { 35pt }
+                    \displayscript_segment_background:
+                }
+            }
+        }
         \bool_if:NTF \l_displayscript_stroke_bool {
             \draw_path_use_clear:n { fill , stroke }
         } {
