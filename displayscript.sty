@@ -10,7 +10,7 @@
 %
 % This work has the LPPL maintenance status `maintained'.
 %
-\ProvidesExplPackage {displayscript} {2026-11-29} {1.0.0}
+\ProvidesExplPackage {displayscript} {2026-12-01} {1.0.1}
   {A constructed font that imitates LCD displays in public transport}
 
 % ===
@@ -20,6 +20,19 @@
 \RequirePackage { l3draw }
 
 % ===
+
+\bool_new:N \l_dislpayscript_background_bool
+\bool_new:N \l_dislpayscript_stroke_bool
+\tl_new:N \l_displayscript_color_fill_tl
+\tl_new:N \l_displayscript_color_stroke_tl
+\tl_new:N \l_displayscript_color_background_tl
+\dim_new:N \l_displayscript_linewidth_dim
+\fp_new:N \l_displayscript_scale_fp
+
+\cs_generate_variant:Nn \clist_map_inline:nn { e }
+\cs_generate_variant:Nn \draw_set_linewidth:n { V }
+\cs_generate_variant:Nn \color_fill:n { V }
+\cs_generate_variant:Nn \color_stroke:n { V }
 
 \cs_new:Npn \__displayscript_two_pow:n #1 {
     \int_eval:n {
@@ -205,15 +218,25 @@
     }
 }
 
+\cs_new_protected:Npn \displayscript_segment_background: {
+    \draw_scope_begin:
+        \color_fill:V \l_displayscript_color_background_tl 
+        \draw_path_rectangle_corners:nn
+            { -5 , -35 } { 35 , 185 }
+        \draw_path_use_clear:n { fill }
+    \draw_scope_end:
+}
+
 \cs_new_protected:Npn \displayscript_segment_letter:n #1 {
-    \exp_args:Ne
-    \clist_map_inline:nn {
+    \clist_map_inline:en {
         \prop_item:Nn \c__displayscript_letters_prop {#1}
     } {
         \draw_transform_xshift:n { 35pt }
+        \displayscript_segment_background:
         \displayscript_segment_column:n {##1}
     }
     \draw_transform_xshift:n { 35pt }
+    \displayscript_segment_background:
 }
 
 % ===
@@ -229,15 +252,49 @@
     }
 }
 
+\keys_define:nn { displayscript } {
+    background         .bool_set:N = \l_displayscript_background_bool ,
+    background         .default:n  = { true } ,
+    background         .initial:n  = { false } ,
+    stroke             .bool_set:N = \l_displayscript_stroke_bool ,
+    stroke             .default:n  = { true } ,
+    stroke             .initial:n  = { false } ,
+    color ~ fill       .tl_set:N   = \l_displayscript_color_fill_tl ,
+    color ~ fill       .initial:n  = { green!25!yellow } ,
+    color ~ stroke     .tl_set:N   = \l_displayscript_color_stroke_tl ,
+    color ~ stroke     .initial:n  = { green!25!black } ,
+    color ~ background .tl_set:N   = \l_displayscript_color_background_tl ,
+    color ~ background .initial:n  = { green!25!black } ,
+    line ~ width       .dim_set:N  = \l_displayscript_linewidth_dim ,
+    line ~ width       .initial:n  = { 0.1pt } ,
+    scale              .fp_set:N   = \l_displayscript_scale_fp ,
+    scale              .initial:n  = { 1.0 }
+}
+
 \str_new:N \l__displayscript_codepoints_str
-\NewDocumentCommand { \displayscript } { m } {
+\NewDocumentCommand { \displayscript } { O { } m } {
     \str_set_convert:Nnnn \l__displayscript_codepoints_str
-        {#1} { utf8 } { utf16be/hex }
+        {#2} { utf8 } { utf16be/hex }
     \draw_begin:
-        \draw_transform_scale:n { 0.1 }
+        \keys_set:nn { displayscript } {#1}
+        \draw_set_baseline:n { 0pt }
+        \draw_transform_scale:n {
+            0.1 * \l_displayscript_scale_fp
+        }
+        \draw_set_join_bevel:
+        \draw_set_linewidth:V \l_displayscript_linewidth_dim
+        \color_fill:V \l_displayscript_color_fill_tl
+        \color_stroke:V \l_displayscript_color_stroke_tl
+        \bool_if:NT \l_displayscript_background_bool {
+            \displayscript_segment_background:
+        }
         \displayscript_codepoints_map_function:NN
             \l__displayscript_codepoints_str \displayscript_segment_letter:n
-        \draw_path_use_clear:n { fill }
+        \bool_if:NTF \l_displayscript_stroke_bool {
+            \draw_path_use_clear:n { fill , stroke }
+        } {
+            \draw_path_use_clear:n { fill }
+        }
     \draw_end:
 }
 
