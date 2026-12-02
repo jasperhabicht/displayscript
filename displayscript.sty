@@ -31,6 +31,7 @@
 \fp_new:N \l_displayscript_scale_fp
 \int_new:N \l_displayscript_length_int
 
+\prop_new_linked:N \g__displayscript_letters_prop
 \int_new:N \l__displayscript_length_int
 \str_new:N \l__displayscript_codepoints_str
 
@@ -57,7 +58,7 @@
 
 \cs_new_protected:Npn \displayscript_segment_letter:n #1 {
     \clist_map_inline:en {
-        \prop_item:Nn \c__displayscript_letters_prop {#1}
+        \prop_item:Nn \g__displayscript_letters_prop {#1}
     } {
         \draw_transform_xshift:n { 35pt }
         \displayscript_segment_column:n {##1}
@@ -100,7 +101,7 @@
 \cs_new:Npn \__displayscript_get_length:n #1 {
     +
     \clist_count:e {
-        \prop_item:Nn \c__displayscript_letters_prop {#1}
+        \prop_item:Nn \g__displayscript_letters_prop {#1}
     }
     + 1
 }
@@ -193,6 +194,10 @@
             \draw_path_use_clear:n { fill }
         }
     \draw_end:
+}
+
+\NewDocumentCommand { \displayscriptaddletters } { m } {
+    \prop_gput_from_keyval:Nn \g__displayscript_letters_prop {#1}
 }
 
 % ===
@@ -312,7 +317,7 @@
     }
 }
 
-\prop_const_linked_from_keyval:Nn \c__displayscript_letters_prop {
+\prop_gset_from_keyval:Nn \g__displayscript_letters_prop {
     0020 = {
         { 000000000000000000000 }
     } ,
