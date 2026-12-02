@@ -36,8 +36,8 @@
 
 \cs_generate_variant:Nn \clist_map_inline:nn { e }
 \cs_generate_variant:Nn \draw_set_linewidth:n { V }
-\cs_generate_variant:Nn \color_fill:n { V }
-\cs_generate_variant:Nn \color_stroke:n { V }
+\cs_generate_variant:Nn \color_fill:n { e }
+\cs_generate_variant:Nn \color_stroke:n { e }
 
 \cs_new:Npn \displayscript_get_items:Nn #1#2 {
     \int_step_tokens:nn { \tl_count:n {#2} } {
@@ -67,7 +67,9 @@
 
 \cs_new_protected:Npn \displayscript_background:n #1 {
     \draw_scope_begin:
-        \color_fill:V \l_displayscript_color_background_tl 
+        \color_fill:e {
+            \l_displayscript_color_background_tl
+        }
         \draw_path_rectangle_corners:nn
             { -5 , -45 }
             { 35 * ( #1 ) , 185 }
@@ -111,7 +113,13 @@
     stroke             .default:n  = { true } ,
     stroke             .initial:n  = { false } ,
     color ~ fill       .tl_set:N   = \l_displayscript_color_fill_tl ,
-    color ~ fill       .initial:n  = { green!25!yellow } ,
+    color ~ fill       .initial:n  = {
+        \bool_if:NTF \l_displayscript_background_bool {
+            green!25!yellow
+        } {
+            black
+        }
+    } ,
     color ~ stroke     .tl_set:N   = \l_displayscript_color_stroke_tl ,
     color ~ stroke     .initial:n  = { green!25!black } ,
     color ~ background .tl_set:N   = \l_displayscript_color_background_tl ,
@@ -142,8 +150,8 @@
         }
         \draw_set_join_bevel:
         \draw_set_linewidth:V \l_displayscript_linewidth_dim
-        \color_fill:V \l_displayscript_color_fill_tl
-        \color_stroke:V \l_displayscript_color_stroke_tl
+        \color_fill:e { \l_displayscript_color_fill_tl }
+        \color_stroke:e { \l_displayscript_color_stroke_tl }
         \bool_if:NT \l_displayscript_background_bool {
             \displayscript_background:n {
                 \int_max:nn {
