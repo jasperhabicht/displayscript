@@ -23,6 +23,7 @@
 
 \bool_new:N \l_dislpayscript_background_bool
 \bool_new:N \l_dislpayscript_stroke_bool
+\str_new:N \l_displayscript_align_str
 \tl_new:N \l_displayscript_color_fill_tl
 \tl_new:N \l_displayscript_color_stroke_tl
 \tl_new:N \l_displayscript_color_background_tl
@@ -54,25 +55,24 @@
         \c__displayscript_segments_seq {#1}
 }
 
-\cs_new_protected:Npn \displayscript_segment_background: {
-    \draw_scope_begin:
-        \color_fill:V \l_displayscript_color_background_tl 
-        \draw_path_rectangle_corners:nn
-            { -5 , -45 } { 35 , 185 }
-        \draw_path_use_clear:n { fill }
-    \draw_scope_end:
-}
-
 \cs_new_protected:Npn \displayscript_segment_letter:n #1 {
     \clist_map_inline:en {
         \prop_item:Nn \c__displayscript_letters_prop {#1}
     } {
         \draw_transform_xshift:n { 35pt }
-        \displayscript_segment_background:
         \displayscript_segment_column:n {##1}
     }
     \draw_transform_xshift:n { 35pt }
-    \displayscript_segment_background:
+}
+
+\cs_new_protected:Npn \displayscript_background:n #1 {
+    \draw_scope_begin:
+        \color_fill:V \l_displayscript_color_background_tl 
+        \draw_path_rectangle_corners:nn
+            { -5 , -45 }
+            { 35 * ( #1 ) , 185 }
+        \draw_path_use_clear:n { fill }
+    \draw_scope_end:
 }
 
 % ===
@@ -121,6 +121,12 @@
     scale              .fp_set:N   = \l_displayscript_scale_fp ,
     scale              .initial:n  = { 1.0 } ,
     length             .int_set:N  = \l_displayscript_length_int ,
+    scale              .initial:n  = { 0 } ,
+    align              .choice: ,
+    align / left       .str_set:N  = \l_displayscript_align_str ,
+    align / center     .str_set:N  = \l_displayscript_align_str ,
+    align / right      .str_set:N  = \l_displayscript_align_str ,
+    align              .initial:n  = { center } ,
 }
 
 \NewDocumentCommand { \displayscript } { O { } m } {
@@ -139,43 +145,40 @@
         \color_fill:V \l_displayscript_color_fill_tl
         \color_stroke:V \l_displayscript_color_stroke_tl
         \bool_if:NT \l_displayscript_background_bool {
-            \displayscript_segment_background:
-            \int_compare:nNnT {
-                \l_displayscript_length_int
-            } > {
-                \l__displayscript_length_int
-            } {
-                \int_step_inline:nn {
-                    \int_div_truncate:nn {
-                        \l_displayscript_length_int -
-                        \l__displayscript_length_int - 1
-                    } { 2 }
+            \displayscript_background:n {
+                \int_max:nn {
+                    \l_displayscript_length_int
                 } {
-                    \draw_transform_xshift:n { 35pt }
-                    \displayscript_segment_background:
+                    \l__displayscript_length_int + 1
+                }
+            }
+        }
+        \int_if_zero:nF { \l_displayscript_length_int } {
+            \str_case:Nn \l_displayscript_align_str {
+                { left }   { }
+                { center } {
+                    \draw_transform_xshift:n {
+                        35 * floor(
+                            (
+                                \l_displayscript_length_int -
+                                \l__displayscript_length_int - 1
+                            ) / 2
+                        )
+                    }
+                }
+                { right }  {
+                    \draw_transform_xshift:n {
+                        35 * ( 
+                            \l_displayscript_length_int -
+                            \l__displayscript_length_int - 1
+                        )
+                    }
                 }
             }
         }
         \displayscript_codepoints_map_function:NN
             \l__displayscript_codepoints_str
             \displayscript_segment_letter:n
-        \bool_if:NT \l_displayscript_background_bool {
-            \int_compare:nNnT {
-                \l_displayscript_length_int
-            } > {
-                \l__displayscript_length_int
-            } {
-                \int_step_inline:nn {
-                    \int_div_truncate:nn {
-                        \l_displayscript_length_int -
-                        \l__displayscript_length_int - 2
-                    } { 2 }
-                } {
-                    \draw_transform_xshift:n { 35pt }
-                    \displayscript_segment_background:
-                }
-            }
-        }
         \bool_if:NTF \l_displayscript_stroke_bool {
             \draw_path_use_clear:n { fill , stroke }
         } {
