@@ -21,6 +21,7 @@
 
 % ===
 
+\bool_new:N \l_displayscript_rtl_bool
 \bool_new:N \l_displayscript_background_bool
 \bool_new:N \l_displayscript_stroke_bool
 \str_new:N \l_displayscript_align_str
@@ -56,7 +57,18 @@
         \c__displayscript_segments_seq {#1}
 }
 
+\cs_new_protected:Npn \displayscript_rtl_correction:n #1 {
+    \draw_transform_xshift:n {
+        -35pt * ( \clist_count:e {
+            \prop_item:Nn \g__displayscript_letters_prop {#1}
+        } + 1 )
+    }
+}
+
 \cs_new_protected:Npn \displayscript_segment_letter:n #1 {
+    \bool_if:NT \l_displayscript_rtl_bool {
+        \displayscript_rtl_correction:n {#1}
+    }
     \clist_map_inline:en {
         \prop_item:Nn \g__displayscript_letters_prop {#1}
     } {
@@ -64,6 +76,9 @@
         \displayscript_segment_column:n {##1}
     }
     \draw_transform_xshift:n { 35pt }
+    \bool_if:NT \l_displayscript_rtl_bool {
+        \displayscript_rtl_correction:n {#1}
+    }
 }
 
 \cs_new_protected:Npn \displayscript_background:n #1 {
@@ -136,6 +151,9 @@
     align / center     .str_set:N  = \l_displayscript_align_str ,
     align / right      .str_set:N  = \l_displayscript_align_str ,
     align              .initial:n  = { center } ,
+    rtl                .bool_set:N = \l_displayscript_rtl_bool ,
+    rtl                .default:n  = { true } ,
+    rtl                .initial:n  = { false } ,
 }
 
 \NewDocumentCommand { \displayscript } { O { } m } {
@@ -183,6 +201,11 @@
                         )
                     }
                 }
+            }
+        }
+        \bool_if:NT \l_displayscript_rtl_bool {
+            \draw_transform_xshift:n {
+                \l__displayscript_length_int * 35pt
             }
         }
         \displayscript_codepoints_map_function:NN
