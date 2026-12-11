@@ -180,7 +180,17 @@
                 }
             }
         }
-        \int_if_zero:nF { \l_displayscript_length_int } {
+        \bool_lazy_and:nnT {
+            \bool_not_p:n {
+                \int_if_zero_p:n { \l_displayscript_length_int }
+            }
+        } {
+            \int_compare_p:nNn {
+                \l_displayscript_length_int
+            } > {
+                \l__displayscript_length_int
+            }
+        } {
             \str_case:Nn \l_displayscript_align_str {
                 { left }   { }
                 { center } {
@@ -470,7 +480,7 @@
     } ,
     0047 = {
         { 011111111111111101100 } ,
-        { 111000000001000011100 } ,
+        { 111000000011000011100 } ,
         { 110000000111111111000 }
     } ,
     0048 = {
